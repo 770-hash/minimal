@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donation Studio Live</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <header class="bg-blue-600 text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white text-blue-600 p-2 rounded-lg font-bold">LIVE</div>
+                <div>
+                    <h1 class="text-xl font-bold">ระบบติดตามยอดบริจาคออนไลน์</h1>
+                    <p class="text-xs text-blue-200">อัปเดตเรียลไทม์จากแอดมิน</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="fetchDataFromSheets()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs px-3 py-2 rounded-lg transition-colors">
+                    🔄 รีเฟรชข้อมูล
+                </button>
+                <a href="https://docs.google.com/spreadsheets/d/1-XIP_XLSk2WG2aMT-Msq6ULgtaQuANlvlzLQ9-3OYRY/edit?usp=drivesdk" target="_blank" class="bg-yellow-500 hover:bg-yellow-600 text-slate-900 text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center">
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-6">
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">ยอดรวมบริจาคทั้งหมด</p>
+                <p class="text-3xl font-bold text-blue-600 mt-2" id="total-amount">กำลังโหลด...</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">จำนวนผู้บริจาค</p>
+                <p class="text-3xl font-bold text-gray-900 mt-2" id="donor-count">กำลังโหลด...</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">ยอดบริจาคเฉลี่ย</p>
+                <p class="text-3xl font-bold text-gray-900 mt-2" id="average-amount">กำลังโหลด...</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">เป้าหมายโครงการ</p>
+                <p class="text-3xl font-bold text-gray-900 mt-2">฿5,000</p>
+                <p class="text-xs text-green-600 mt-1 font-semibold" id="progress-text">0% ของเป้าหมาย</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-sm font-bold text-gray-800">ความคืบหน้าโครงการ</h3>
+                <span class="text-sm font-bold text-blue-600" id="progress-percent">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="font-bold text-gray-800">รายชื่อผู้ร่วมทำบุญล่าสุด</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">เวลา</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">ผู้บริจาค</th>
+                            <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">จำนวนเงิน (บาท)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="donation-list" class="bg-white divide-y divide-gray-200">
+                        <tr><td colspan="3" class="px-6 py-4 text-center text-gray-400">กำลังดึงข้อมูลเรียลไทม์...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ไอดีชีตของมึง
+        const SHEET_ID = '1-XIP_XLSk2WG2aMT-Msq6ULgtaQuANlvlzLQ9-3OYRY'; 
+        const TARGET = 5000;
+
+        async function fetchDataFromSheets() {
+            // ปรับลิงก์การดึงข้อมูลใหม่ ให้ดึงแผ่นงานแรกสุดเสมอ (ป้องกันปัญหาเรื่องชื่อแท็บไม่ตรง)
+            const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error('Google Sheets ปฏิเสธการเชื่อมต่อ (เช็คการเปิดแชร์ชีตอีกครั้ง)');
+                }
+                const data = await response.text();
+                
+                // แยกแถวข้อมูล รองรับทั้งระบบขึ้นบรรทัดใหม่แบบ \n และ \r\n
+                const rows = data.split(/\r?\n/).map(row => {
+                    // แยกคอลัมน์ด้วยเครื่องหมายจุลภาค คอมมา (,)
+                    return row.split(',').map(cell => cell.replace(/^"(.*)"$/, '$1').trim());
+                });
+
+                let donations = [];
+                
+                // วนลูปอ่านข้อมูลตาราง (เริ่มแถวที่ 2 เป็นต้นไป)
+                for(let i = 1; i < rows.length; i++) {
+                    const rowData = rows[i];
+                    // ดักจับแถวว่าง หรือแถวที่ข้อมูลไม่ครบ
+                    if (rowData.length >= 3 && rowData[1] !== "" && rowData[1] !== undefined) {
+                        const time = rowData[0];
+                        const name = rowData[1];
+                        // กำจัดคอมมาคั่นหลักพันออกก่อนนำไปแปลงเป็นตัวเลขเพื่อคำนวณ
+                        const amount = parseInt(rowData[2].replace(/,/g, ''));
+                        
+                        if(!isNaN(amount)) {
+                            donations.push({ time, name, amount });
+                        }
+                    }
+                }
+
+                updateDashboard(donations);
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                document.getElementById("total-amount").innerText = "오류 (Error)";
+                alert(`⚠️ เกิดข้อผิดพลาด: ${error.message}\n\nวิธีแก้เบื้องต้น:\n1. ตรวจสอบว่าใน Google Sheets กดแชร์แบบ 'ทุกคนที่มีลิงก์มีสิทธิ์อ่าน' แล้วหรือยัง\n2. เช็คว่าอินเทอร์เน็ตใช้งานได้ปกติไหม`);
+            }
+        }
+
+        function updateDashboard(donations) {
+            const donorCount = donations.length;
+            const totalAmount = donations.reduce((sum, item) => sum + item.amount, 0);
+            const averageAmount = donorCount > 0 ? (totalAmount / donorCount) : 0;
+            const progressPercent = Math.min((totalAmount / TARGET) * 100, 100).toFixed(2);
+
+            document.getElementById("total-amount").innerText = "฿" + totalAmount.toLocaleString();
+            document.getElementById("donor-count").innerText = donorCount.toLocaleString() + " คน";
+            document.getElementById("average-amount").innerText = "฿" + averageAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById("progress-text").innerText = progressPercent + "% ของเป้าหมาย";
+            document.getElementById("progress-percent").innerText = progressPercent + "%";
+            document.getElementById("progress-bar").style.width = progressPercent + "%";
+
+            const tableBody = document.getElementById("donation-list");
+            tableBody.innerHTML = "";
+
+            if (donations.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-sm text-gray-400">ยังไม่มีข้อมูลในระบบ หรือหัวตารางไม่ถูกต้อง</td></tr>`;
+                return;
+            }
+
+            donations.forEach(item => {
+                const row = document.createElement("tr");
+                row.className = "hover:bg-gray-50 transition-colors";
+                row.innerHTML = `
+                    <td class="px-6 py-4 text-sm text-gray-500">${item.time}</td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${item.name}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 text-right font-bold">฿${item.amount.toLocaleString()}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // รันคำสั่งดึงข้อมูลทันทีเมื่อเปิดหน้าจอ
+        fetchDataFromSheets();
+        
+        // รีเฟรชข้อมูลอัตโนมัติทุกๆ 0.5 วินาที
+        setInterval(fetchDataFromSheets, 30000);
+    </script>
+</body>
+</html>
+
